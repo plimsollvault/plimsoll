@@ -47,11 +47,16 @@ Limits, the cap, the agent, the guardian and pauses change only through a holder
 | `contracts/PlimsollGovernor.sol` | OpenZeppelin Governor with timestamp votes and a timelock |
 | `test/vault.fork.test.js` | Tests against a local fork of Robinhood Chain mainnet |
 | `agent/agent.mjs` | The agent: one Claude call per watch, local mandate checks, commit, execute, reveal |
+| `config/funding.json` | PLIM creator-fee escrow, policy split and wallets shown on the funding page |
 | `agent/indexer.mjs` | Reads vault and governor events and publishes them to `/data/feed.json` for the website |
 | `verification/` | Standard JSON compiler inputs and constructor arguments for the deployed contracts |
 | `web/` | The static website and console (ethers + browser wallet) |
 | `scripts/` | Deploy, preflight, post-deploy verification, proposals, page builder |
 | `deploy/` | Nginx and systemd files (agent and indexer) for a VPS |
+
+## PLIM and funding
+
+PLIM (`0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d`) is a separate token launched on Pons. It is not the vault share, which is vPLIM, and it gives no claim, fees or votes. By team policy, half of PLIM's creator fees is set aside for the agent's gas and Claude API costs and half is kept in reserve. No contract enforces this. Credits and payments are listed at [plimsollvault.com/funding](https://plimsollvault.com/funding).
 
 ## Running it
 
