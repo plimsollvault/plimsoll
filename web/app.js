@@ -524,6 +524,7 @@ function paintAgent() {
   const lowGas = gas < 0.0005;
   let text = stale ? `Agent offline${ago !== null ? " for " + ago + " min" : ""}` : `Agent ${a.status === "waiting for deposits" ? "waiting for deposits" : "online"}`;
   text += ` · gas ${gas.toFixed(4)} ETH${lowGas ? " (low)" : ""}`;
+  if (a.review && !stale) text += " · second-model review on";
   chip.className = "chip" + (stale || lowGas ? " warn" : "");
   chip.innerHTML = `<i></i>${text}`;
 }

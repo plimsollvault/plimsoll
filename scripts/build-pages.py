@@ -11,7 +11,7 @@ EXPLORER = "https://robinhoodchain.blockscout.com"
 TOKEN = "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d"
 X_URL = "https://x.com/plimsollvault"
 GH_URL = "https://github.com/plimsollvault/plimsoll"
-UPDATED = "29 November 2026"
+UPDATED = "30 November 2026"
 
 X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg>'
 GH_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 0 0-3.3 20.5c.5.1.7-.2.7-.5v-1.8c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.1 3.1.8.1-.7.4-1.1.7-1.4-2.3-.3-4.8-1.2-4.8-5.2 0-1.1.4-2.1 1.1-2.8-.1-.3-.5-1.4.1-2.8 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.3 0c2-1.4 2.9-1.1 2.9-1.1.6 1.4.2 2.5.1 2.8.7.8 1.1 1.7 1.1 2.8 0 4-2.5 4.9-4.8 5.2.4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5Z"/></svg>'
@@ -89,7 +89,7 @@ assets = [
 ]
 asset_rows = "".join(f'<tr><td>{s}</td><td>{addr(a, a[:10] + "…" + a[-6:])}</td><td>{v}</td></tr>' for s, a, v in assets)
 
-docs_toc = [("overview", "Overview"), ("deposit", "Depositing"), ("redeem", "Redeeming"), ("watch", "Each watch"),
+docs_toc = [("overview", "Overview"), ("deposit", "Depositing"), ("redeem", "Redeeming"), ("watch", "Each watch"), ("review", "Second-model review"),
             ("mandate", "The mandate"), ("prices", "Price protection"), ("brake", "Storm brake"),
             ("governance", "Holder votes"), ("guardian", "Guardian"), ("contracts", "Contracts"), ("token", "PLIM token"), ("risks", "Risks"), ("source", "Source and contact")]
 docs_body = f'''
@@ -110,10 +110,17 @@ docs_body = f'''
 
 <section id="watch"><h2>Each watch</h2>
 <p>A watch is a 30-minute window. In each watch the agent can make one plan, in three steps:</p>
-<ol><li><b>Seal.</b> The agent asks Claude for target weights and a short reason, checks them against the mandate, and writes only a hash of the plan to the vault. Nobody, including the agent, can change the plan after that.</li>
+<ol><li><b>Seal.</b> The agent asks Claude for target weights and a short reason, checks them against the mandate, and has a second model review the plan. If it agrees, the agent writes only a hash of the plan to the vault. Nobody, including the agent, can change the plan after that.</li>
 <li><b>Execute.</b> At least four minutes later, the agent reveals the weights. The vault recomputes the hash, runs the mandate checks, and trades through the Uniswap pools in one transaction. If any check or any trade fails, the whole plan reverts and nothing moves.</li>
 <li><b>Reveal.</b> In the next watch, the written reason is published on chain and must match the hash. The logbook shows it next to the outcome, so good and bad calls stay on the record.</li></ol>
 <p>The agent skips watches while the vault is empty, and holding the current mix is always an allowed plan.</p></section>
+
+<section id="review"><h2>Second-model review</h2>
+<p>One Claude model drafts each plan and a different one reviews it. The reviewer sees the same market data, the target, the plan that would be sealed and the written reason, and answers three questions: does it respect the limits, is the change worth its trading cost, and does the data support the reason?</p>
+<ul><li><b>It agrees.</b> The plan is sealed. The published reason names the reviewing model and its note.</li>
+<li><b>It objects, or any check fails.</b> The vault holds its current mix for that watch. The objection and the rejected plan's reason are published at the reveal.</li>
+<li><b>It gives no usable answer.</b> The vault holds. If the service cannot be reached, the agent retries during the first 20 minutes and seals nothing until it gets an answer.</li></ul>
+<p>The review runs in the agent, not in the contract. It is skipped when a plan changes nothing, and while the storm brake is on, because cash is then the only allowed plan. Holding can still trim a position that drifted outside the weight limits. Both models come from Anthropic and can be wrong together, so the mandate below applies to every plan either way.</p></section>
 
 <section id="mandate"><h2>The mandate</h2>
 <p>These limits are enforced by the vault contract, not by the agent. They are the launch values; a holder vote can change them.</p>
@@ -226,7 +233,7 @@ privacy_body = f'''
 <section id="p4"><h2>Wallet addresses</h2><p>When you connect a wallet, the console reads your address, balances, shares and votes directly from Robinhood Chain inside your browser. This information is not sent to our server and we do not keep it. Disconnecting is as simple as closing the page or disconnecting the site in your wallet.</p></section>
 <section id="p5"><h2>Public blockchain data</h2><p>Transactions you make with the contracts are recorded on Robinhood Chain, where anyone can see them, linked to your address. The site's logbook and the agent read these public records. Because blockchains are permanent, neither we nor anyone else can change or delete them.</p></section>
 <section id="p6"><h2>Services your browser contacts</h2><p>To work, the site makes your browser contact these third parties. Each receives your IP address and sees its own part of the traffic, under its own privacy policy:</p><ul><li>Google Fonts, which serves the typefaces;</li><li>jsDelivr, which serves the ethers library;</li><li>Robinhood Chain RPC providers (Robinhood, Nodeflare, thirdweb, PublicNode), which answer blockchain reads and see the addresses queried;</li><li>your wallet extension or app.</li></ul><p>Links to the block explorer, X and GitHub take you to their sites, where their policies apply.</p></section>
-<section id="p7"><h2>The agent</h2><p>The agent sends market data to Anthropic's Claude API to plan each watch: stock prices, the vault's holdings and its limits. It does not send any information about individual holders.</p></section>
+<section id="p7"><h2>The agent</h2><p>The agent sends market data to Anthropic's Claude API to plan and review each watch: stock prices, the vault's holdings and its limits. It does not send any information about individual holders.</p></section>
 <section id="p8"><h2>Cookies and tracking</h2><p>The site sets no cookies and uses no local storage for tracking. It runs no analytics, advertising, fingerprinting or social-media tracking scripts.</p></section>
 <section id="p9"><h2>Security</h2><p>The site is served only over HTTPS with modern security headers. Server access is limited to the operators. No method of transmission or storage is perfectly secure, so we cannot guarantee absolute security.</p></section>
 <section id="p10"><h2>Retention</h2><p>Server logs are deleted on a rolling basis after about 14 days, unless we need a specific entry longer to investigate abuse. We keep no other personal data.</p></section>

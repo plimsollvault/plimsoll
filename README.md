@@ -21,7 +21,7 @@ Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Ea
 ## How it works
 
 1. **Deposit.** USDG in, shares out. Holdings are valued at the higher of the pool price and a slow-moving reference price, so pushing a pool down never buys cheap shares.
-2. **Seal.** Once per 30-minute watch, the agent asks Claude for target weights, checks them locally, and commits only `keccak256(epoch, weights, reasonHash, nonce)`.
+2. **Seal.** Once per 30-minute watch, the agent asks Claude for target weights, checks them locally, has a second model review the plan, and commits only `keccak256(epoch, weights, reasonHash, nonce)`.
 3. **Execute.** At least 4 minutes later it reveals the weights. The vault rechecks the hash and the mandate, then trades directly against whitelisted Uniswap v3 and v4 pools. Outputs always land in the vault, and any failed check or trade reverts the whole plan.
 4. **Reveal.** In the next watch the written reasoning is published on chain and must match the hash.
 5. **Redeem.** Burn shares for a pro-rata slice of every holding, in kind. No price is involved, and redemptions stay open while deposits or trading are paused.
@@ -46,7 +46,9 @@ Limits, the cap, the agent, the guardian and pauses change only through a holder
 | `contracts/PlimsollVault.sol` | Vault, shares, mandate checks, commit-reveal, storm brake, Uniswap v3/v4 swaps |
 | `contracts/PlimsollGovernor.sol` | OpenZeppelin Governor with timestamp votes and a timelock |
 | `test/vault.fork.test.js` | Tests against a local fork of Robinhood Chain mainnet |
-| `agent/agent.mjs` | The agent: one Claude call per watch, local mandate checks, commit, execute, reveal |
+| `agent/agent.mjs` | The agent: reads the vault each watch, commits, executes, reveals |
+| `agent/planner.mjs` | Planning: first model drafts, code fits it to the mandate, second model reviews |
+| `agent/planner.test.mjs` | Unit tests for planning and review (`npm run test:agent`, no network or key) |
 | `config/funding.json` | PLIM creator-fee escrow, policy split and wallets shown on the funding page |
 | `agent/indexer.mjs` | Reads vault and governor events and publishes them to `/data/feed.json` for the website |
 | `verification/` | Standard JSON compiler inputs and constructor arguments for the deployed contracts |
@@ -77,6 +79,8 @@ node agent/agent.mjs                    # run continuously
 ```
 
 The agent keeps sealed plans in `agent/state/` so it can execute them after a restart, and writes a heartbeat there that the console shows. It skips watches while the vault is empty.
+
+`AGENT_MODEL` drafts each plan (default `claude-opus-5-5`) and `REVIEW_MODEL` reviews it (default `claude-sonnet-5-5`, `off` to disable). Unless the reviewer agrees and every check passes, the agent seals a hold of the current mix. If the API cannot be reached it seals nothing and retries. The review runs in the agent; the contract's limits apply either way.
 
 The indexer (`node agent/indexer.mjs`) writes all vault events to a static JSON file once a minute, so visitors never call `eth_getLogs`, which public RPCs ration. Claude is called with structured output and the server-side refusal fallback enabled.
 

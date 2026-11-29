@@ -33,9 +33,9 @@
 </div></header>
 <main class="doc-page">
   <div class="wrap">
-    <header class="doc-head"><p class="note">Documentation</p><h1>How Plimsoll works</h1><p class="pos">Last updated 29 November 2026</p></header>
+    <header class="doc-head"><p class="note">Documentation</p><h1>How Plimsoll works</h1><p class="pos">Last updated 30 November 2026</p></header>
     <div class="doc-grid">
-      <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#deposit">Depositing</a><a href="#redeem">Redeeming</a><a href="#watch">Each watch</a><a href="#mandate">The mandate</a><a href="#prices">Price protection</a><a href="#brake">Storm brake</a><a href="#governance">Holder votes</a><a href="#guardian">Guardian</a><a href="#contracts">Contracts</a><a href="#token">PLIM token</a><a href="#risks">Risks</a><a href="#source">Source and contact</a></nav>
+      <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#deposit">Depositing</a><a href="#redeem">Redeeming</a><a href="#watch">Each watch</a><a href="#review">Second-model review</a><a href="#mandate">The mandate</a><a href="#prices">Price protection</a><a href="#brake">Storm brake</a><a href="#governance">Holder votes</a><a href="#guardian">Guardian</a><a href="#contracts">Contracts</a><a href="#token">PLIM token</a><a href="#risks">Risks</a><a href="#source">Source and contact</a></nav>
       <article class="doc">
 <section id="overview"><h2>Overview</h2>
 <p>Plimsoll is a shared vault on Robinhood Chain. You deposit USDG and receive vault shares. An AI agent sets the vault's mix of eight tokenized US stocks and USDG cash every 30 minutes. The vault contract checks every plan against fixed limits before anything trades, and the agent's key has no function that can move funds out.</p>
@@ -54,10 +54,17 @@
 
 <section id="watch"><h2>Each watch</h2>
 <p>A watch is a 30-minute window. In each watch the agent can make one plan, in three steps:</p>
-<ol><li><b>Seal.</b> The agent asks Claude for target weights and a short reason, checks them against the mandate, and writes only a hash of the plan to the vault. Nobody, including the agent, can change the plan after that.</li>
+<ol><li><b>Seal.</b> The agent asks Claude for target weights and a short reason, checks them against the mandate, and has a second model review the plan. If it agrees, the agent writes only a hash of the plan to the vault. Nobody, including the agent, can change the plan after that.</li>
 <li><b>Execute.</b> At least four minutes later, the agent reveals the weights. The vault recomputes the hash, runs the mandate checks, and trades through the Uniswap pools in one transaction. If any check or any trade fails, the whole plan reverts and nothing moves.</li>
 <li><b>Reveal.</b> In the next watch, the written reason is published on chain and must match the hash. The logbook shows it next to the outcome, so good and bad calls stay on the record.</li></ol>
 <p>The agent skips watches while the vault is empty, and holding the current mix is always an allowed plan.</p></section>
+
+<section id="review"><h2>Second-model review</h2>
+<p>One Claude model drafts each plan and a different one reviews it. The reviewer sees the same market data, the target, the plan that would be sealed and the written reason, and answers three questions: does it respect the limits, is the change worth its trading cost, and does the data support the reason?</p>
+<ul><li><b>It agrees.</b> The plan is sealed. The published reason names the reviewing model and its note.</li>
+<li><b>It objects, or any check fails.</b> The vault holds its current mix for that watch. The objection and the rejected plan's reason are published at the reveal.</li>
+<li><b>It gives no usable answer.</b> The vault holds. If the service cannot be reached, the agent retries during the first 20 minutes and seals nothing until it gets an answer.</li></ul>
+<p>The review runs in the agent, not in the contract. It is skipped when a plan changes nothing, and while the storm brake is on, because cash is then the only allowed plan. Holding can still trim a position that drifted outside the weight limits. Both models come from Anthropic and can be wrong together, so the mandate below applies to every plan either way.</p></section>
 
 <section id="mandate"><h2>The mandate</h2>
 <p>These limits are enforced by the vault contract, not by the agent. They are the launch values; a holder vote can change them.</p>

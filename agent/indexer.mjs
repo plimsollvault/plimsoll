@@ -126,6 +126,7 @@ async function run() {
       lastCommitAt,
       lastTickAt: heartbeat?.at ?? null,
       status: heartbeat?.status ?? null,
+      review: heartbeat?.review ?? null, // the reviewing model; verdicts stay private until the reveal
     },
   };
   writeAtomic(FEED, JSON.stringify(feed));
