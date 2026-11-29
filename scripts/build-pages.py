@@ -8,6 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 dep = json.loads((ROOT / "deployments" / "robinhood.json").read_text())
 EXPLORER = "https://robinhoodchain.blockscout.com"
+TOKEN = "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d"
 X_URL = "https://x.com/plimsollvault"
 GH_URL = "https://github.com/plimsollvault/plimsoll"
 UPDATED = "26 November 2026"
@@ -22,7 +23,7 @@ NAV_LINKS = '<a href="/#flows">How it works</a><a href="/#logbook">Logbook</a><a
 NAV_SOCIAL = f'<a class="icon-link" href="{X_URL}" rel="noopener" target="_blank" aria-label="Plimsoll on X">{X_ICON}</a>'
 FOOTER = f'''<footer><div class="wrap foot">
   <span>Plimsoll runs on Robinhood Chain (4663). Not an offer or investment advice. Stock tokens are issued by Robinhood, not by Plimsoll.</span>
-  <nav class="foot-links" aria-label="Footer"><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="{X_URL}" rel="noopener" target="_blank">{X_ICON} X</a><a href="{GH_URL}" rel="noopener" target="_blank">{GH_ICON} GitHub</a><a href="{EXPLORER}/address/{dep["vault"]}" rel="noopener" target="_blank">Vault contract</a><span>© 2026 Plimsoll</span></nav>
+  <nav class="foot-links" aria-label="Footer"><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="{X_URL}" rel="noopener" target="_blank">{X_ICON} X</a><a href="{GH_URL}" rel="noopener" target="_blank">{GH_ICON} GitHub</a><a href="{EXPLORER}/address/{dep["vault"]}" rel="noopener" target="_blank">Vault contract</a><a href="{EXPLORER}/token/{TOKEN}" rel="noopener" target="_blank">PLIM token</a><span>© 2026 Plimsoll</span></nav>
 </div></footer>'''
 
 def shell(slug, title, description, note, h1, body, toc):
@@ -89,7 +90,7 @@ asset_rows = "".join(f'<tr><td>{s}</td><td>{addr(a, a[:10] + "…" + a[-6:])}</t
 
 docs_toc = [("overview", "Overview"), ("deposit", "Depositing"), ("redeem", "Redeeming"), ("watch", "Each watch"),
             ("mandate", "The mandate"), ("prices", "Price protection"), ("brake", "Storm brake"),
-            ("governance", "Holder votes"), ("guardian", "Guardian"), ("contracts", "Contracts"), ("risks", "Risks"), ("source", "Source and contact")]
+            ("governance", "Holder votes"), ("guardian", "Guardian"), ("contracts", "Contracts"), ("token", "PLIM token"), ("risks", "Risks"), ("source", "Source and contact")]
 docs_body = f'''
 <section id="overview"><h2>Overview</h2>
 <p>Plimsoll is a shared vault on Robinhood Chain. You deposit USDG and receive vault shares. An AI agent sets the vault's mix of eight tokenized US stocks and USDG cash every 30 minutes. The vault contract checks every plan against fixed limits before anything trades, and the agent's key has no function that can move funds out.</p>
@@ -98,7 +99,7 @@ docs_body = f'''
 <section id="deposit"><h2>Depositing</h2>
 <ol><li>Open the <a href="/console">console</a> and connect a browser wallet such as MetaMask or Rabby. The console asks your wallet to switch to Robinhood Chain (chain ID 4663).</li>
 <li>Enter an amount of USDG and choose Deposit. The first time, your wallet asks you to approve USDG for the vault, then to confirm the deposit.</li>
-<li>You receive PLIM shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
+<li>You receive vault shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
 <p>Deposits value every holding at the higher of its live pool price and its reference price. Moving a pool price down before depositing therefore never buys cheaper shares. Total deposits are capped at 10,000 USDG for now, and the cap can only be raised by a holder vote.</p></section>
 
 <section id="redeem"><h2>Redeeming</h2>
@@ -134,7 +135,7 @@ docs_body = f'''
 <p>If the share price falls 20% below its peak over the last eight executed watches, the brake trips. From then on the only plan the vault accepts is 100% cash, and new deposits stop. Only a holder vote can reset it.</p></section>
 
 <section id="governance"><h2>Holder votes</h2>
-<p>PLIM shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>
+<p>Vault shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>
 <ul><li>Anyone with at least 100 shares of voting power can make a proposal.</li>
 <li>Voting opens one hour after a proposal and lasts three days.</li>
 <li>A proposal passes with more votes for than against and at least 10% of all shares voting.</li>
@@ -146,16 +147,21 @@ docs_body = f'''
 
 <section id="contracts"><h2>Contracts</h2>
 <div class="scrollx"><table class="kvt"><tbody>
-<tr><td>Vault (PLIM shares)</td><td>{addr(dep["vault"])}</td></tr>
+<tr><td>Vault (share token)</td><td>{addr(dep["vault"])}</td></tr>
 <tr><td>Governor</td><td>{addr(dep["governor"])}</td></tr>
 <tr><td>Timelock</td><td>{addr(dep["timelock"])}</td></tr>
 <tr><td>Agent key</td><td>{addr(dep["agent"])}</td></tr>
 <tr><td>Guardian</td><td>{addr(dep["guardian"])}</td></tr>
+<tr><td>PLIM token (separate)</td><td>{addr(TOKEN)}</td></tr>
 <tr><td>USDG</td><td>{addr("0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168")}</td></tr>
 </tbody></table></div>
 <h3>Stock tokens and pools</h3>
 <div class="scrollx"><table class="kvt"><thead><tr><th>Stock</th><th>Token</th><th>Pool</th></tr></thead><tbody>{asset_rows}</tbody></table></div>
 <p>Each pool pairs the stock with USDG and has no hooks. Many look-alike tokens exist on Robinhood Chain; only the addresses above are used by the vault.</p></section>
+
+<section id="token"><h2>PLIM token</h2>
+<p>PLIM is a separate token on Robinhood Chain, launched by the Plimsoll team on Pons on 29 November 2026. Its contract address is {addr(TOKEN)}.</p>
+<p>PLIM is not a vault share. Holding it gives no claim on the vault's assets, no vault shares and no vote in the holder votes described above. Vault shares are issued only by the vault contract when you deposit USDG. PLIM's price can fall to zero, and trading it is at your own risk. Check the address before you trade: look-alike tokens with the same name can exist.</p></section>
 
 <section id="risks"><h2>Risks</h2>
 <ul><li>Stock prices can fall, and the vault can lose value even when every limit is respected.</li>
@@ -171,7 +177,7 @@ docs_body = f'''
 '''
 
 # ------------------------------------------------------------------ terms
-terms_toc = [("t1", "About these terms"), ("t2", "What Plimsoll is"), ("t3", "Eligibility"), ("t4", "No advice"),
+terms_toc = [("t1", "About these terms"), ("t2", "What Plimsoll is"), ("t2b", "The PLIM token"), ("t3", "Eligibility"), ("t4", "No advice"),
              ("t5", "Your wallet and transactions"), ("t6", "Risks you accept"), ("t7", "Fees"), ("t8", "Prohibited use"),
              ("t9", "Third-party services"), ("t10", "Open-source code"), ("t11", "Availability and access"),
              ("t12", "Disclaimer"), ("t13", "Limitation of liability"), ("t14", "Indemnity"), ("t15", "General"), ("t16", "Contact")]
@@ -179,6 +185,7 @@ terms_body = f'''
 <p class="lead">These terms govern your use of plimsollvault.com and the Plimsoll interface. Please read them before connecting a wallet or depositing. By using the site or the Plimsoll contracts through it, you agree to these terms. If you do not agree, do not use the site.</p>
 <section id="t1"><h2>About these terms</h2><p>"Plimsoll", "we" and "us" mean the people who build and operate the Plimsoll website and agent. "You" means anyone who visits the site or interacts with the Plimsoll contracts through it. "Contracts" means the vault, governor and timelock smart contracts listed in the <a href="/docs#contracts">docs</a>.</p></section>
 <section id="t2"><h2>What Plimsoll is</h2><p>Plimsoll is software. The website is an interface to public smart contracts on Robinhood Chain that anyone can also use directly. We do not hold your funds, operate accounts, or approve transactions on your behalf, and we cannot reverse, freeze or recover transactions. Settings of the vault change only through the holder vote and its 72-hour timelock.</p></section>
+<section id="t2b"><h2>The PLIM token</h2><p>PLIM is a token launched separately from the vault. It is not a vault share, gives no claim on the vault's assets, and carries no vote in the vault's governance. We make no promise about its price, liquidity or listing. Buying or selling PLIM is your own decision and risk.</p></section>
 <section id="t3"><h2>Eligibility</h2><p>You may use Plimsoll only if you:</p><ul><li>are at least 18 years old and able to enter a binding agreement;</li><li>are not located in, a resident of, or organised in a country or region where using Plimsoll, holding tokenized stocks, or holding vault shares is prohibited or requires a licence you do not have;</li><li>are not a person or entity named on a sanctions list, or owned or controlled by one;</li><li>are not using funds that come from or support unlawful activity.</li></ul><p>Tokenized stocks issued on Robinhood Chain may not be available to residents of some countries. You are responsible for checking and following the laws that apply to you.</p></section>
 <section id="t4"><h2>No advice</h2><p>Nothing on the site is investment, financial, legal, accounting or tax advice, a solicitation, or an offer to buy or sell any asset. The agent's plans and its published reasoning are automated outputs produced within the vault's limits. They are not recommendations to you. Make your own decisions and seek professional advice where you need it.</p></section>
 <section id="t5"><h2>Your wallet and transactions</h2><p>You control your wallet and its keys, and you are solely responsible for keeping them safe. Every transaction you sign is final. Check the details shown by your wallet before you confirm. Network fees are paid to the network, not to us. You are responsible for any taxes that apply to your deposits, redemptions and gains.</p></section>

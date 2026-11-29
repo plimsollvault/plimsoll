@@ -1,6 +1,6 @@
 # Plimsoll
 
-A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG and receive PLIM shares. An AI agent (Claude) sets the mix of eight stock tokens and USDG cash every 30 minutes, and the vault contract holds every plan to fixed limits. The agent's key can propose and trade within the mandate, but it has no function that moves funds out.
+A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG and receive vault shares. An AI agent (Claude) sets the mix of eight stock tokens and USDG cash every 30 minutes, and the vault contract holds every plan to fixed limits. The agent's key can propose and trade within the mandate, but it has no function that moves funds out.
 
 - Website: [plimsollvault.com](https://plimsollvault.com)
 - Docs: [plimsollvault.com/docs](https://plimsollvault.com/docs)
@@ -12,7 +12,7 @@ A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG a
 
 | Contract | Address |
 |---|---|
-| Vault (PLIM) | [`0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22`](https://robinhoodchain.blockscout.com/address/0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22) |
+| Vault (share token) | [`0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22`](https://robinhoodchain.blockscout.com/address/0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22) |
 | Governor | [`0xE7d5602c061263De60b4Db20745c98538844F4f3`](https://robinhoodchain.blockscout.com/address/0xE7d5602c061263De60b4Db20745c98538844F4f3) |
 | Timelock (72h) | [`0xD9B4342f47b0F4031D8aFdDD262cd338D596841A`](https://robinhoodchain.blockscout.com/address/0xD9B4342f47b0F4031D8aFdDD262cd338D596841A) |
 

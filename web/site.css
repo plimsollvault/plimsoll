@@ -289,3 +289,14 @@ table.mix{width:100%;border-collapse:collapse;font:400 .82rem var(--mono)}
   .nav .icon-link{display:none}
   .nav .wrap{gap:10px}
 }
+
+/* PLIM token strip */
+.token-band{border-top:1px solid var(--ink);background:var(--sea-2)}
+.token-band .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 22px;align-items:center;padding-block:18px}
+.token-id{display:grid}
+.token-id b{font:850 1.7rem/1 var(--display);font-stretch:70%}
+.token-id span{font:italic 400 .9rem var(--hydro);color:var(--slate)}
+.token-band code{font:500 clamp(.8rem,1.5vw,1.05rem) var(--mono);background:var(--paper);border:1px solid var(--ink);padding:10px 12px;overflow-wrap:anywhere;user-select:all}
+.token-band p{grid-column:1/-1;color:var(--slate);font-size:.9rem}
+.token-actions{flex-wrap:nowrap}
+@media (max-width:700px){.token-band .wrap{grid-template-columns:minmax(0,1fr)}}

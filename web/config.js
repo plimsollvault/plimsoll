@@ -13,6 +13,8 @@ export default {
     "https://robinhood-rpc.publicnode.com",
   ],
   usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  // PLIM: the separate launch token shown on the site. It is not the vault share.
+  token: { symbol: "PLIM", address: "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d" },
   vault: "0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22",
   governor: "0xE7d5602c061263De60b4Db20745c98538844F4f3",
   deployBlock: 123394765,

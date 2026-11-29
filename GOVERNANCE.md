@@ -1,10 +1,10 @@
 # Holder votes
 
-PLIM vault shares are votes. Every change to the vault's settings goes through the governor and a 72-hour timelock.
+Vault shares are votes. Every change to the vault's settings goes through the governor and a 72-hour timelock.
 
 | Setting | Value |
 |---|---|
-| Voting power | PLIM shares you have delegated, usually to yourself |
+| Voting power | Vault shares you have delegated, usually to yourself |
 | Proposal threshold | 100 shares of voting power |
 | Voting delay | 1 hour |
 | Voting period | 3 days |

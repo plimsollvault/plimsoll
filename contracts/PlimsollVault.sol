@@ -159,7 +159,7 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         address governance_,
         address guardian_,
         address agent_
-    ) ERC20("Plimsoll Vault Share", "PLIM") EIP712("Plimsoll Vault Share", "1") {
+    ) ERC20("Plimsoll Vault Share", "vPLIM") EIP712("Plimsoll Vault Share", "1") {
         usdg = usdg_;
         poolManager = poolManager_;
         stateView = stateView_;

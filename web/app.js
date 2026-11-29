@@ -528,6 +528,16 @@ function paintAgent() {
   chip.innerHTML = `<i></i>${text}`;
 }
 
+// ------------------------------------------------------------------ PLIM token strip
+$("#copyCa")?.addEventListener("click", async () => {
+  const b = $("#copyCa"), code = $("#tokenCa");
+  let ok = false;
+  try { await navigator.clipboard.writeText(code.textContent.trim()); ok = true; }
+  catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  b.textContent = ok ? "Copied" : "Selected, press Ctrl+C";
+  setTimeout(() => { b.textContent = "Copy address"; }, 2000);
+});
+
 // ------------------------------------------------------------------ wallet
 
 const status = (t, cls = "") => { const s = $("#txStatus"); s.className = cls; s.textContent = t; };
