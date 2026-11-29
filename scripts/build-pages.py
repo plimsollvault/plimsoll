@@ -99,7 +99,7 @@ docs_body = f'''
 <section id="deposit"><h2>Depositing</h2>
 <ol><li>Open the <a href="/console">console</a> and connect a browser wallet such as MetaMask or Rabby. The console asks your wallet to switch to Robinhood Chain (chain ID 4663).</li>
 <li>Enter an amount of USDG and choose Deposit. The first time, your wallet asks you to approve USDG for the vault, then to confirm the deposit.</li>
-<li>You receive vault shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
+<li>You receive vPLIM vault shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
 <p>Deposits value every holding at the higher of its live pool price and its reference price. Moving a pool price down before depositing therefore never buys cheaper shares. Total deposits are capped at 10,000 USDG for now, and the cap can only be raised by a holder vote.</p></section>
 
 <section id="redeem"><h2>Redeeming</h2>
@@ -135,7 +135,7 @@ docs_body = f'''
 <p>If the share price falls 20% below its peak over the last eight executed watches, the brake trips. From then on the only plan the vault accepts is 100% cash, and new deposits stop. Only a holder vote can reset it.</p></section>
 
 <section id="governance"><h2>Holder votes</h2>
-<p>Vault shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>
+<p>vPLIM shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>
 <ul><li>Anyone with at least 100 shares of voting power can make a proposal.</li>
 <li>Voting opens one hour after a proposal and lasts three days.</li>
 <li>A proposal passes with more votes for than against and at least 10% of all shares voting.</li>
@@ -147,7 +147,7 @@ docs_body = f'''
 
 <section id="contracts"><h2>Contracts</h2>
 <div class="scrollx"><table class="kvt"><tbody>
-<tr><td>Vault (share token)</td><td>{addr(dep["vault"])}</td></tr>
+<tr><td>Vault (vPLIM shares)</td><td>{addr(dep["vault"])}</td></tr>
 <tr><td>Governor</td><td>{addr(dep["governor"])}</td></tr>
 <tr><td>Timelock</td><td>{addr(dep["timelock"])}</td></tr>
 <tr><td>Agent key</td><td>{addr(dep["agent"])}</td></tr>
@@ -161,7 +161,7 @@ docs_body = f'''
 
 <section id="token"><h2>PLIM token</h2>
 <p>PLIM is a separate token on Robinhood Chain, launched by the Plimsoll team on Pons on 29 November 2026. Its contract address is {addr(TOKEN)}.</p>
-<p>PLIM is not a vault share. Holding it gives no claim on the vault's assets, no vault shares and no vote in the holder votes described above. Vault shares are issued only by the vault contract when you deposit USDG. PLIM's price can fall to zero, and trading it is at your own risk. Check the address before you trade: look-alike tokens with the same name can exist.</p></section>
+<p>PLIM is not a vault share. Holding it gives no claim on the vault's assets, no vault shares and no vote in the holder votes described above. Vault shares (vPLIM) are issued only by the vault contract when you deposit USDG. PLIM's price can fall to zero, and trading it is at your own risk. Check the address before you trade: look-alike tokens with the same name can exist.</p></section>
 
 <section id="risks"><h2>Risks</h2>
 <ul><li>Stock prices can fall, and the vault can lose value even when every limit is respected.</li>

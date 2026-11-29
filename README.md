@@ -1,6 +1,6 @@
 # Plimsoll
 
-A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG and receive vault shares. An AI agent (Claude) sets the mix of eight stock tokens and USDG cash every 30 minutes, and the vault contract holds every plan to fixed limits. The agent's key can propose and trade within the mandate, but it has no function that moves funds out.
+A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG and receive vPLIM shares. An AI agent (Claude) sets the mix of eight stock tokens and USDG cash every 30 minutes, and the vault contract holds every plan to fixed limits. The agent's key can propose and trade within the mandate, but it has no function that moves funds out.
 
 - Website: [plimsollvault.com](https://plimsollvault.com)
 - Docs: [plimsollvault.com/docs](https://plimsollvault.com/docs)
@@ -12,9 +12,9 @@ A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG a
 
 | Contract | Address |
 |---|---|
-| Vault (share token) | [`0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22`](https://robinhoodchain.blockscout.com/address/0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22) |
-| Governor | [`0xE7d5602c061263De60b4Db20745c98538844F4f3`](https://robinhoodchain.blockscout.com/address/0xE7d5602c061263De60b4Db20745c98538844F4f3) |
-| Timelock (72h) | [`0xD9B4342f47b0F4031D8aFdDD262cd338D596841A`](https://robinhoodchain.blockscout.com/address/0xD9B4342f47b0F4031D8aFdDD262cd338D596841A) |
+| Vault (vPLIM shares) | [`0xAe3232884551C533de9a173382De361e5c3D3C2c`](https://robinhoodchain.blockscout.com/address/0xAe3232884551C533de9a173382De361e5c3D3C2c) |
+| Governor | [`0x6FC42F317957ff4128F1AD1cC2F1626259395630`](https://robinhoodchain.blockscout.com/address/0x6FC42F317957ff4128F1AD1cC2F1626259395630) |
+| Timelock (72h) | [`0x58E3595bC143BAf5c95bA78536f8e183538Db5bF`](https://robinhoodchain.blockscout.com/address/0x58E3595bC143BAf5c95bA78536f8e183538Db5bF) |
 
 Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Each was read back from the chain before use, because Robinhood Chain has many look-alike tokens.
 

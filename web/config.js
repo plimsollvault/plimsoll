@@ -15,9 +15,9 @@ export default {
   usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
   // PLIM: the separate launch token shown on the site. It is not the vault share.
   token: { symbol: "PLIM", address: "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d" },
-  vault: "0x400AdDF7026e821028BEC03B2b42f2e4F98B3a22",
-  governor: "0xE7d5602c061263De60b4Db20745c98538844F4f3",
-  deployBlock: 123394765,
+  vault: "0xAe3232884551C533de9a173382De361e5c3D3C2c",
+  governor: "0x6FC42F317957ff4128F1AD1cC2F1626259395630",
+  deployBlock: 125559208,
   assets: [
     { symbol: "AAPL", token: "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9" },
     { symbol: "NVDA", token: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC" },
