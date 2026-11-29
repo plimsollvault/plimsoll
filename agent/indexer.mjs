@@ -13,6 +13,7 @@ import { ethers } from "ethers";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const dep = require("../deployments/robinhood.json");
+const funding = require("../config/funding.json");
 const vaultAbi = require("../artifacts/contracts/PlimsollVault.sol/PlimsollVault.json").abi;
 
 const RPC = process.env.ROBINHOOD_RPC || "https://rpc.mainnet.chain.robinhood.com";
@@ -64,10 +65,41 @@ async function scan(c, latest) {
   }
 }
 
+const escrow = new ethers.Contract(funding.escrow, [
+  "event Credited(address indexed recipient, address indexed depositor, uint256 amount)",
+  "event Claimed(address indexed recipient, uint256 amount)",
+  "function balanceOf(address) view returns (uint256)",
+], provider);
+
+// PLIM creator fees: the Pons curve credits the fee escrow, then the creator wallet claims.
+async function readFunding(c, latest) {
+  const f = (c.funding ||= { cursor: funding.fromBlock - 1, credited: "0", credits: 0, claimed: "0", claims: [] });
+  for (let from = f.cursor + 1; from <= latest; from += STEP) {
+    const to = Math.min(latest, from + STEP - 1);
+    const [cr, cl] = await Promise.all([
+      escrow.queryFilter(escrow.filters.Credited(funding.creator, funding.curve), from, to),
+      escrow.queryFilter(escrow.filters.Claimed(funding.creator), from, to),
+    ]);
+    for (const l of cr) { f.credited = (BigInt(f.credited) + l.args[2]).toString(); f.credits++; }
+    for (const l of cl) { f.claimed = (BigInt(f.claimed) + l.args[1]).toString(); f.claims.push({ amount: l.args[1].toString(), tx: l.transactionHash }); }
+    f.cursor = to;
+  }
+  const bal = async (a) => (a ? ethers.formatEther(await provider.getBalance(a)) : null);
+  return {
+    credited: ethers.formatEther(f.credited), credits: f.credits, claimed: ethers.formatEther(f.claimed), claims: f.claims.slice(-50),
+    pending: ethers.formatEther(await escrow.balanceOf(funding.creator)),
+    policy: funding.policy, creator: funding.creator, escrow: funding.escrow,
+    operations: { address: funding.wallets.operations, balance: await bal(funding.wallets.operations) },
+    reserve: { address: funding.wallets.reserve, balance: await bal(funding.wallets.reserve) },
+  };
+}
+
 async function run() {
   const c = loadCache();
   const latest = await provider.getBlockNumber();
   await scan(c, latest);
+  let fund = null;
+  try { fund = await readFunding(c, latest); } catch (e) { log("funding read failed:", e.shortMessage || e.message); }
   writeAtomic(CACHE, JSON.stringify(c));
 
   const proposals = await Promise.all(c.proposals.map(async (p) => {
@@ -87,6 +119,7 @@ async function run() {
     reveals: c.reveals.slice(-200),
     counts: { sealed: c.commits.length, executed: c.executes.length, revealed: c.reveals.length, deposits: c.deposits, redeems: c.redeems },
     proposals,
+    funding: fund,
     agent: {
       address: dep.agent,
       ethBalance: ethers.formatEther(await provider.getBalance(dep.agent)),

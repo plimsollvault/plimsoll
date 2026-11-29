@@ -23,10 +23,10 @@ NAV_LINKS = '<a href="/#flows">How it works</a><a href="/#logbook">Logbook</a><a
 NAV_SOCIAL = f'<a class="icon-link" href="{X_URL}" rel="noopener" target="_blank" aria-label="Plimsoll on X">{X_ICON}</a>'
 FOOTER = f'''<footer><div class="wrap foot">
   <span>Plimsoll runs on Robinhood Chain (4663). Not an offer or investment advice. Stock tokens are issued by Robinhood, not by Plimsoll.</span>
-  <nav class="foot-links" aria-label="Footer"><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="{X_URL}" rel="noopener" target="_blank">{X_ICON} X</a><a href="{GH_URL}" rel="noopener" target="_blank">{GH_ICON} GitHub</a><a href="{EXPLORER}/address/{dep["vault"]}" rel="noopener" target="_blank">Vault contract</a><a href="{EXPLORER}/token/{TOKEN}" rel="noopener" target="_blank">PLIM token</a><span>© 2026 Plimsoll</span></nav>
+  <nav class="foot-links" aria-label="Footer"><a href="/docs">Docs</a><a href="/funding">Funding</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="{X_URL}" rel="noopener" target="_blank">{X_ICON} X</a><a href="{GH_URL}" rel="noopener" target="_blank">{GH_ICON} GitHub</a><a href="{EXPLORER}/address/{dep["vault"]}" rel="noopener" target="_blank">Vault contract</a><a href="{EXPLORER}/token/{TOKEN}" rel="noopener" target="_blank">PLIM token</a><span>© 2026 Plimsoll</span></nav>
 </div></footer>'''
 
-def shell(slug, title, description, note, h1, body, toc):
+def shell(slug, title, description, note, h1, body, toc, script=""):
     toc_html = "".join(f'<a href="#{i}">{t}</a>' for i, t in toc)
     return f'''<!doctype html>
 <html lang="en">
@@ -71,6 +71,7 @@ def shell(slug, title, description, note, h1, body, toc):
   </div>
 </main>
 {FOOTER}
+{script}
 </body>
 </html>
 '''
@@ -162,13 +163,14 @@ docs_body = f'''
 <section id="token"><h2>PLIM token</h2>
 <p>PLIM is a separate token on Robinhood Chain, launched by the Plimsoll founder on Pons on 29 November 2026. Its contract address is {addr(TOKEN)}.</p>
 <h3>What is PLIM for?</h3>
-<p>Today PLIM has no built-in utility. You do not need it to deposit, redeem or vote, and nothing in the vault contract refers to it.</p>
+<p>PLIM's creator fees are meant to fund the agent. Trading PLIM on Pons carries a 1% fee and a 1.99% creator tax, and the creator's part is credited on chain to a fee escrow. The team's policy is to use half of those creator fees for the agent's gas and Claude API costs and to keep the other half in reserve. The figures are on the <a href="/funding">funding page</a>.</p>
+<p>The policy is a commitment by the team, not a rule in a contract. PLIM is not needed to deposit, redeem or vote.</p>
 <h3>Which token is ownership of the vault?</h3>
 <p>vPLIM. The vault mints it when you deposit USDG and burns it when you redeem. It is a proportional claim on the vault's holdings and it carries the votes described above. PLIM is neither.</p>
 <h3>Does PLIM receive fees or a share of profits?</h3>
-<p>No. The vault charges no fee, and nothing from the vault is paid to PLIM holders.</p>
-<h3>Will PLIM get utility later?</h3>
-<p>Nothing is planned or promised here. If that ever changes, it will be announced on <a href="{X_URL}" rel="noopener" target="_blank">X</a>, written up on this page, and backed by something you can check on chain. Until then, treat PLIM as a community token whose price can fall to zero.</p>
+<p>No. The vault charges no fee, and neither the vault nor the creator fees are paid to PLIM holders.</p>
+<h3>Should I expect a return?</h3>
+<p>No. The funding is for running the agent. It does not pay PLIM holders, and PLIM's price can fall to zero.</p>
 <h3>Where can I check all this?</h3>
 <p>The source code is on <a href="{GH_URL}" rel="noopener" target="_blank">GitHub</a>. The vault, governor and timelock source is verified on the <a href="{EXPLORER}/address/{dep["vault"]}" rel="noopener" target="_blank">block explorer</a>. Deposits and executed trades appear in the <a href="/console">console</a> as they happen.</p></section>
 
@@ -240,14 +242,39 @@ nf_body = '''
 <ul><li><a href="/">Home</a></li><li><a href="/console">Console</a></li><li><a href="/docs">Docs</a></li></ul></section>
 '''
 
+# ------------------------------------------------------------------ funding
+fund = json.loads((ROOT / "config" / "funding.json").read_text())
+fund_toc = [("now", "Right now"), ("rule", "The policy"), ("wallets", "Wallets"), ("ledger", "Ledger"), ("limits", "What this is not")]
+fund_body = f'''
+<p class="lead">By team policy, part of PLIM's creator fees funds the agent that runs the vault. This page shows what has been credited and every payment made from it, read from Robinhood Chain. No payment has been made until one is listed in the ledger.</p>
+<section id="now"><h2>Right now</h2>
+<div class="scrollx"><table class="kvt"><tbody>
+<tr><td>Creator fees credited</td><td id="fCredited">loading</td></tr>
+<tr><td>Claimed so far</td><td id="fClaimed">loading</td></tr>
+<tr><td>Waiting in the escrow</td><td id="fPending">loading</td></tr>
+<tr><td>Half for the agent</td><td id="fOps">loading</td></tr>
+<tr><td>Half in reserve</td><td id="fRes">loading</td></tr>
+</tbody></table></div><p id="fNote" class="mono"></p></section>
+<section id="rule"><h2>The policy</h2><p>Half of the creator fees is set aside for the agent's gas and Claude API costs. The other half is kept in reserve for later work on Plimsoll. Halves are counted on everything credited, whether or not it has been claimed yet.</p><p>The policy is a commitment by the team. No contract enforces it, so every movement will be listed here with its transaction. Claude API bills are paid outside the chain; those entries carry the amount and the transaction that reimbursed it.</p></section>
+<section id="wallets"><h2>Wallets</h2><div class="scrollx"><table class="kvt"><tbody>
+<tr><td>Creator wallet</td><td>{addr(fund["creator"])}</td></tr>
+<tr><td>Pons fee escrow</td><td>{addr(fund["escrow"])}</td></tr>
+<tr><td>Agent operations</td><td id="fOpsW">not designated yet</td></tr>
+<tr><td>Reserve</td><td id="fResW">not designated yet</td></tr>
+</tbody></table></div></section>
+<section id="ledger"><h2>Ledger</h2><div class="scrollx"><table class="kvt"><thead><tr><th>Date</th><th>What</th><th>Amount</th><th>Transaction</th></tr></thead><tbody id="fLedger"><tr><td colspan="4">No payments yet.</td></tr></tbody></table></div></section>
+<section id="limits"><h2>What this is not</h2><p>PLIM is not a share of the vault. Holders receive no fees, no vault assets and no votes. Nothing here is a promise about price.</p></section>
+'''
+
 pages = [
+    ("funding", "Plimsoll Funding", "What PLIM creator fees have been credited for the Plimsoll agent, with on-chain figures.", "Transparency", "Agent funding", fund_body, fund_toc),
     ("docs", "Plimsoll Docs", "How the Plimsoll vault works: deposits, redemptions, each watch, the mandate, holder votes, contracts and risks.", "Documentation", "How Plimsoll works", docs_body, docs_toc),
     ("terms", "Plimsoll Terms", "Terms for using plimsollvault.com and the Plimsoll contracts.", "Terms of use", "Terms", terms_body, terms_toc),
     ("404", "Page not found · Plimsoll", "This page is not on the Plimsoll chart.", "Error 404", "Page not found", nf_body, nf_toc),
     ("privacy", "Plimsoll Privacy", "What data passes through plimsollvault.com: no accounts, no cookies, no analytics.", "Privacy policy", "Privacy", privacy_body, privacy_toc),
 ]
 for slug, title, desc, note, h1, body, toc in pages:
-    (WEB / f"{slug}.html").write_text(shell(slug, title, desc, note, h1, body, toc), encoding="utf-8", newline="\n")
+    (WEB / f"{slug}.html").write_text(shell(slug, title, desc, note, h1, body, toc, '<script type="module" src="/funding.js"></script>' if slug == "funding" else ""), encoding="utf-8", newline="\n")
     print("wrote", slug)
 
 # ------------------------------------------------------------------ index: same nav and footer

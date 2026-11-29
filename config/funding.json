@@ -1,0 +1,9 @@
+{
+  "token": "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d",
+  "curve": "0x64865D0C3cCe1d87751035D580Faf51f82B2cb5a",
+  "escrow": "0xd3AFEB2a57f70eF218Aa82451c51B2fb0416Ac9e",
+  "creator": "0xB005419F639E699beedA48247589372c05e88cFC",
+  "fromBlock": 125550000,
+  "policy": { "operationsPct": 50, "reservePct": 50 },
+  "wallets": { "operations": null, "reserve": null }
+}
