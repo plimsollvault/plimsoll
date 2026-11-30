@@ -6,7 +6,7 @@ A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG a
 - Docs: [plimsollvault.com/docs](https://plimsollvault.com/docs)
 - X: [@plimsollvault](https://x.com/plimsollvault)
 
-> Deposits are capped at 10,000 USDG.
+> Deposits to the live vault (v2) are paused. Its storm brake does not work reliably; see [the docs](https://plimsollvault.com/docs#brake). Redemptions stay open, and a corrected v3 is being tested.
 
 ## Deployed contracts (Robinhood Chain, chain ID 4663)
 
@@ -15,6 +15,8 @@ A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG a
 | Vault (vPLIM shares) | [`0xAe3232884551C533de9a173382De361e5c3D3C2c`](https://robinhoodchain.blockscout.com/address/0xAe3232884551C533de9a173382De361e5c3D3C2c) |
 | Governor | [`0x6FC42F317957ff4128F1AD1cC2F1626259395630`](https://robinhoodchain.blockscout.com/address/0x6FC42F317957ff4128F1AD1cC2F1626259395630) |
 | Timelock (72h) | [`0x58E3595bC143BAf5c95bA78536f8e183538Db5bF`](https://robinhoodchain.blockscout.com/address/0x58E3595bC143BAf5c95bA78536f8e183538Db5bF) |
+
+These are v2, built from commit `41d9cd0`; their exact compiler inputs are in [`verification/`](verification). `contracts/PlimsollVault.sol` on `main` is v3, which fixes the storm brake and is not deployed yet.
 
 Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Each was read back from the chain before use, because Robinhood Chain has many look-alike tokens.
 
@@ -34,7 +36,7 @@ Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Ea
 | Turnover | 8% of vault value per watch |
 | Slippage | 1% beyond the pool fee |
 | Price check | no trading if a pool is more than 5% from its reference price |
-| Storm brake | 20% share-price drop over 8 watches: cash only, deposits stop |
+| Storm brake | 20% share-price drop over 8 watches (not reliable in v2) |
 | Deposit cap | 10,000 USDG |
 
 Limits, the cap, the agent, the guardian and pauses change only through a holder vote and the timelock. See [GOVERNANCE.md](GOVERNANCE.md).
@@ -46,6 +48,7 @@ Limits, the cap, the agent, the guardian and pauses change only through a holder
 | `contracts/PlimsollVault.sol` | Vault, shares, mandate checks, commit-reveal, storm brake, Uniswap v3/v4 swaps |
 | `contracts/PlimsollGovernor.sol` | OpenZeppelin Governor with timestamp votes and a timelock |
 | `test/vault.fork.test.js` | Tests against a local fork of Robinhood Chain mainnet |
+| `test/brake.fork.test.js` | Storm brake tests on the same fork, with the launch limits |
 | `agent/agent.mjs` | The agent: reads the vault each watch, commits, executes, reveals |
 | `agent/planner.mjs` | Planning: first model drafts, code fits it to the mandate, second model reviews |
 | `agent/planner.test.mjs` | Unit tests for planning and review (`npm run test:agent`, no network or key) |

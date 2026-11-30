@@ -12,6 +12,7 @@ export const MODEL = process.env.AGENT_MODEL || "claude-opus-5-5";
 export const REVIEW_MODEL = process.env.REVIEW_MODEL || "claude-sonnet-5-5"; // REVIEW_MODEL=off disables the review
 export const REVIEWING = REVIEW_MODEL !== "off";
 const BPS = 10_000;
+const BRAKE_STEP_BPS = 2_300; // sold per watch while the storm brake is on; the contract allows 2500
 const SYMBOLS = cfg.assets.map((a) => a.symbol);
 
 export const usd = (x) => Number(x) / 1e6;
@@ -29,7 +30,7 @@ export function turnoverBps(target, current) {
   return moved / 2;
 }
 
-export function checkPlan(w, current, limits, brake) {
+export function checkPlan(w, current, limits) {
   const n = w.length - 1;
   if (w.some((x) => !Number.isInteger(x) || x < 0)) return "weights must be whole basis points";
   if (w.reduce((s, x) => s + x, 0) !== BPS) return "weights must add up to 10000";
@@ -37,7 +38,6 @@ export function checkPlan(w, current, limits, brake) {
     if (w[i] > limits.maxWeightBps) return `${SYMBOLS[i]} above the ${limits.maxWeightBps} cap`;
     if (w[i] !== 0 && w[i] < limits.minWeightBps) return `${SYMBOLS[i]} below the ${limits.minWeightBps} minimum`;
   }
-  if (brake && w[n] !== BPS) return "storm brake is on: cash only";
   // the contract measures turnover in USDG; keep a 10% margin for price movement before execution
   if (turnoverBps(w, current) > limits.maxTurnoverBps * 0.9) return "turnover above the limit";
   return null;
@@ -54,7 +54,7 @@ export function fitToMandate(target, current, limits) {
     if (w[i] > 0 && w[i] < limits.minWeightBps) w[i] = target[i] > current[i] ? limits.minWeightBps : 0;
   }
   w[n] = BPS - w.slice(0, n).reduce((s, x) => s + x, 0);
-  return checkPlan(w, current, limits, false) ? stepToward(target, current, limits) : w;
+  return checkPlan(w, current, limits) ? stepToward(target, current, limits) : w;
 }
 
 /**
@@ -104,7 +104,6 @@ The vault contract enforces these rules and rejects any plan that breaks them:
 - Only the listed stocks plus cash. Weights are whole basis points and add up to 10000 with cash included.
 - Each stock is either 0 or between the minimum and the maximum weight you are given.
 - The mix may only move by the turnover limit per watch. Larger targets are scaled down toward the current mix before sealing.
-- If the storm brake is on, the only accepted plan is 100% cash.
 Every trade pays the pool fee (0.3% to 1%) plus slippage, so small changes cost more than they are worth. Holding the current mix is a valid answer.
 Your reasoning is published on chain one watch later, next to the outcome. Write it for the vault's holders: two to four plain sentences that name the main reason for the change, under 600 characters.`;
 
@@ -202,6 +201,20 @@ const clip = (s, n) => { const c = [...s.replace(/\s+/g, " ").replace(/[\s}]+$/,
 // ----------------------------------------------------------------- the plan
 
 /**
+ * One step toward cash under the storm brake: every stock shrinks by the same fraction. After a
+ * step that could not execute, sell one stock per watch in turn, so a stuck one cannot block the rest.
+ */
+export function sellStep(current, turn = null) {
+  const n = current.length - 1;
+  const held = [...Array(n).keys()].filter((i) => current[i] > 0);
+  const sell = new Set(turn === null ? held : held.length ? [held[turn % held.length]] : []);
+  const total = [...sell].reduce((s, i) => s + current[i], 0);
+  const k = total > BRAKE_STEP_BPS ? BRAKE_STEP_BPS / total : 1;
+  const w = current.slice(0, n).map((x, i) => (sell.has(i) ? Math.ceil(x * (1 - k) - 1e-9) : x));
+  return [...w, BPS - w.reduce((s, x) => s + x, 0)];
+}
+
+/**
  * Returns { weights, reasoning, model, review } or null when nothing valid can be sealed.
  * API failures throw, so the caller retries on the next tick and nothing is sealed meanwhile.
  * `draft` / `onDraft` let the caller keep the first model's answer across those retries.
@@ -210,14 +223,16 @@ export async function makePlan({ v, history, draft, onDraft = () => {}, claude, 
   const current = marketWeights(v);
   const hold = (reasoning, extra) => {
     const w = fitToMandate(current, current, v.limits);
-    return checkPlan(w, current, v.limits, v.brake) ? null : { weights: w, reasoning, ...extra };
+    return checkPlan(w, current, v.limits) ? null : { weights: w, reasoning, ...extra };
   };
 
   let d = draft;
   if (v.brake) {
-    // cash is the only plan the contract accepts, so there is nothing to ask either model
-    d = { target: [...v.assets.map(() => 0), BPS], reasoning: "The storm brake is on, so the vault moves to cash until holders vote to restart.", model: MODEL };
-  } else if (!d) {
+    // selling toward cash is all the contract allows, so there is nothing to ask either model
+    const w = sellStep(current, v.stuck ? v.epoch : null);
+    return { weights: w, reasoning: "The storm brake is on, so the vault sells toward cash in steps until holders vote to restart.", model: "storm brake", review: null };
+  }
+  if (!d) {
     d = process.env.AGENT_MOCK_TARGET // local testing only: a fixed target instead of a Claude call
       ? { target: JSON.parse(process.env.AGENT_MOCK_TARGET), reasoning: "Test plan from AGENT_MOCK_TARGET.", model: "mock" }
       : await askNavigator(claude, v, history);
@@ -225,13 +240,13 @@ export async function makePlan({ v, history, draft, onDraft = () => {}, claude, 
   }
 
   const w = fitToMandate(d.target, current, v.limits);
-  const problem = checkPlan(w, current, v.limits, v.brake);
+  const problem = checkPlan(w, current, v.limits);
   if (problem) {
     log(`plan for watch ${v.epoch} failed the mandate (${problem}); falling back to holding the current mix`);
     return hold(`Holding the current mix. The proposed change failed a mandate check: ${problem}.`, { model: d.model, review: null });
   }
-  // the brake, the mock and a plan that moves nothing are sealed without a review
-  if (!REVIEWING || v.brake || d.model === "mock" || w.every((x, i) => x === current[i])) return { weights: w, reasoning: d.reasoning, model: d.model, review: null };
+  // the mock and a plan that moves nothing are sealed without a review
+  if (!REVIEWING || d.model === "mock" || w.every((x, i) => x === current[i])) return { weights: w, reasoning: d.reasoning, model: d.model, review: null };
 
   const { usage, ...review } = await askReviewer(claude, v, history, d, w);
   log(`tokens in/out: plan ${d.usage?.input_tokens}/${d.usage?.output_tokens}, review ${usage?.input_tokens}/${usage?.output_tokens}`);

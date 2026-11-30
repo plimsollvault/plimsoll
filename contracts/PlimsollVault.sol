@@ -65,6 +65,7 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
     uint160 internal constant MIN_SQRT_PRICE = 4295128739;
     uint160 internal constant MAX_SQRT_PRICE = 1461446703485210103287273052203988822378723970342;
     uint256 internal constant MIN_TRADE = 1e6; // 1 USDG
+    uint256 internal constant BRAKE_TURNOVER_BPS = 2_500; // per watch while the storm brake is on
 
     // ------------------------------------------------------------------ immutables and roles
 
@@ -98,6 +99,7 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
     uint256[8] internal _navHistory; // share price, 1e18 = 1 USDG per share
     uint8 internal _navCount;
     uint8 internal _navIdx;
+    uint256 public lastNavEpoch; // the share price is recorded at most once per epoch
 
     mapping(address => mapping(address => uint256)) public owed; // in-kind payouts that could not be sent
     mapping(address => uint256) public totalOwed; // per token; reserved for its owners and excluded from the vault
@@ -310,9 +312,12 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
             spot[i] = _spot(i);
             uint256 r = refPrice[i];
             uint256 diff = spot[i] > r ? spot[i] - r : r - spot[i];
-            if (diff * BPS > r * l.maxDeviationBps) revert PriceDeviation(i);
             value[i] = Math.mulDiv(_held(_assets[i].token), spot[i], 1e18);
             nav += value[i];
+            if (diff * BPS > r * l.maxDeviationBps) {
+                if (!brakeTripped) revert PriceDeviation(i);
+                spot[i] = 0; // brake: leave this stock alone and let the others be sold
+            }
         }
 
         // storm brake: compare share price with the recent peak
@@ -320,28 +325,13 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         if (supply > 0) {
             uint256 sharePrice = Math.mulDiv(nav, 1e30, supply); // 1e18 = 1 USDG per share
             uint256 peak = _recentPeak(l.brakeWindow);
-            _pushNav(sharePrice);
+            _pushNav(sharePrice, e);
             if (!brakeTripped && peak > 0 && sharePrice * BPS < peak * (BPS - l.brakeDrawdownBps)) {
                 brakeTripped = true;
                 emit BrakeTripped(e, sharePrice, peak);
             }
         }
-        if (brakeTripped && weights[n] != BPS) revert BadWeights(5);
-
-        // turnover across all legs, counted once
-        uint256 moved;
-        uint256[] memory target = new uint256[](n);
-        for (uint256 i = 0; i < n; i++) {
-            target[i] = Math.mulDiv(nav, weights[i], BPS);
-            moved += target[i] > value[i] ? target[i] - value[i] : value[i] - target[i];
-        }
-        uint256 cashNow = _held(address(usdg));
-        uint256 cashTarget = Math.mulDiv(nav, weights[n], BPS);
-        moved += cashTarget > cashNow ? cashTarget - cashNow : cashNow - cashTarget;
-        uint256 turnover = moved / 2;
-        if (nav > 0 && turnover * BPS > nav * l.maxTurnoverBps) {
-            revert TurnoverTooHigh();
-        }
+        (uint256[] memory target, uint256 turnover) = _targets(weights, nav, spot, value);
 
         // sells first, then buys
         for (uint256 i = 0; i < n; i++) {
@@ -368,6 +358,7 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         delete _weights;
         for (uint256 i = 0; i <= n; i++) _weights.push(weights[i]);
         for (uint256 i = 0; i < n; i++) {
+            if (spot[i] == 0) continue;
             refPrice[i] = spot[i];
             refUpdatedEpoch[i] = e;
         }
@@ -379,6 +370,32 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         if (currentEpoch() <= epoch) revert TooEarly();
         if (reasonHashOf[epoch] == bytes32(0) || keccak256(bytes(reason)) != reasonHashOf[epoch]) revert CommitMismatch();
         emit ReasonRevealed(epoch, reason);
+    }
+
+    /// @notice Record the share price for this epoch and trip the storm brake after a large fall. Anyone may call.
+    /// @dev Compares the highest current valuation with peaks recorded at the lowest one, so pushing a
+    ///      pool up or down for a moment cannot trip the brake by itself.
+    function checkBrake() external nonReentrant {
+        uint256 supply = totalSupply();
+        if (brakeTripped || supply == 0) return;
+        uint256 high = _held(address(usdg));
+        uint256 low = high;
+        for (uint256 i = 0; i < _assets.length; i++) {
+            uint256 bal = _held(_assets[i].token);
+            if (bal == 0) continue;
+            uint256 s = _spot(i);
+            uint256 r = refPrice[i];
+            high += Math.mulDiv(bal, Math.max(s, r), 1e18);
+            low += Math.mulDiv(bal, Math.min(s, r), 1e18);
+        }
+        uint256 e = currentEpoch();
+        uint256 sharePrice = Math.mulDiv(high, 1e30, supply);
+        uint256 peak = _recentPeak(limits.brakeWindow);
+        _pushNav(Math.mulDiv(low, 1e30, supply), e);
+        if (sharePrice * BPS < peak * (BPS - limits.brakeDrawdownBps)) {
+            brakeTripped = true;
+            emit BrakeTripped(e, sharePrice, peak);
+        }
     }
 
     /// @notice Walk a reference price toward spot, at most maxDeviationBps per epoch. Anyone may call.
@@ -399,13 +416,44 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         return Math.mulDiv(Math.mulDiv(atRef, 1e6 - _assets[i].feePips, 1e6), BPS - slipBps, BPS);
     }
 
+    /// @dev Target value of each stock, and the turnover across all legs counted once.
+    function _targets(uint16[] calldata weights, uint256 nav, uint256[] memory spot, uint256[] memory value)
+        internal
+        view
+        returns (uint256[] memory target, uint256 turnover)
+    {
+        uint256 n = spot.length;
+        bool brake = brakeTripped;
+        uint256 max = limits.maxTurnoverBps;
+        target = new uint256[](n);
+        uint256 moved;
+        for (uint256 i = 0; i < n; i++) {
+            target[i] = Math.mulDiv(nav, weights[i], BPS);
+            if (brake && (spot[i] == 0 || target[i] > value[i])) target[i] = value[i]; // sell only
+            moved += target[i] > value[i] ? target[i] - value[i] : value[i] - target[i];
+        }
+        if (brake) {
+            // every move is a sale, so cash gains exactly what the stocks lose
+            turnover = moved;
+            max = Math.max(max, BRAKE_TURNOVER_BPS);
+        } else {
+            uint256 cashNow = _held(address(usdg));
+            uint256 cashTarget = Math.mulDiv(nav, weights[n], BPS);
+            turnover = (moved + (cashTarget > cashNow ? cashTarget - cashNow : cashNow - cashTarget)) / 2;
+        }
+        if (nav > 0 && turnover * BPS > nav * max) revert TurnoverTooHigh();
+    }
+
     function _checkWeights(uint16[] calldata w, uint256 n) internal view {
         if (w.length != n + 1) revert BadWeights(1);
         uint256 sum;
         Limits memory l = limits;
         for (uint256 i = 0; i < n; i++) {
-            if (w[i] != 0 && w[i] < l.minWeightBps) revert BadWeights(2);
-            if (w[i] > l.maxWeightBps) revert BadWeights(3);
+            if (!brakeTripped) {
+                // with the brake on, positions shrink step by step and may pass through any size
+                if (w[i] != 0 && w[i] < l.minWeightBps) revert BadWeights(2);
+                if (w[i] > l.maxWeightBps) revert BadWeights(3);
+            }
             sum += w[i];
         }
         sum += w[n];
@@ -420,7 +468,9 @@ contract PlimsollVault is ERC20, ERC20Votes, ReentrancyGuard, IUnlockCallback {
         }
     }
 
-    function _pushNav(uint256 sharePrice) internal {
+    function _pushNav(uint256 sharePrice, uint256 e) internal {
+        if (lastNavEpoch == e) return;
+        lastNavEpoch = e;
         _navHistory[_navIdx] = sharePrice;
         _navIdx = uint8((uint256(_navIdx) + 1) % 8);
         if (_navCount < 8) _navCount++;

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Anthropic from "@anthropic-ai/sdk";
 import { createRequire } from "node:module";
-import { makePlan, fitToMandate, checkPlan, marketWeights, MODEL, REVIEW_MODEL } from "./planner.mjs";
+import { makePlan, sellStep, fitToMandate, checkPlan, marketWeights, MODEL, REVIEW_MODEL } from "./planner.mjs";
 
 const L = { maxWeightBps: 2500, minWeightBps: 500, maxTurnoverBps: 800, maxSlippageBps: 100, maxDeviationBps: 500, brakeDrawdownBps: 2000, brakeWindow: 8 };
 const symbols = createRequire(import.meta.url)("../config/robinhood.js").assets.map((a) => a.symbol);
@@ -106,6 +106,28 @@ test("holding, the storm brake and mandate failures skip the review", async () =
   const brake = stub({});
   assert.equal((await run(brake, vaultAt([500], true))).weights.at(-1), 10000);
   assert.equal(brake.calls.length, 0);
+});
+
+test("with the brake on: 60% in stocks reaches cash in three steps and no model is asked", async () => {
+  const c = stub({});
+  let w = [1500, 1500, 1500, 1500], steps = 0;
+  while (sum(w) > 0) {
+    const p = await run(c, vaultAt(w, true));
+    assert.equal(sum(p.weights), 10000);
+    assert.ok(p.weights.slice(0, 8).every((x, i) => x <= (w[i] || 0)));
+    assert.ok(sum(w) - sum(p.weights.slice(0, 8)) <= 2300);
+    w = p.weights.slice(0, 8); steps++;
+  }
+  assert.equal(steps, 3);
+  assert.equal(c.calls.length, 0);
+});
+
+test("after a failed step it sells one stock per watch, each in turn", () => {
+  const cur = [1500, 0, 1500, 0, 0, 0, 0, 2400, 4600];
+  const sold = [0, 1, 2].map((t) => sellStep(cur, t).slice(0, 8).map((x, i) => (x < cur[i] ? i : -1)).filter((i) => i >= 0));
+  assert.deepEqual(sold, [[0], [2], [7]]);
+  assert.equal(sellStep(cur, 2)[7], 100);
+  assert.deepEqual(sellStep([...CASH, 10000], 5), [...CASH, 10000]);
 });
 
 test("a stray closing brace is dropped from the published note", async () => {

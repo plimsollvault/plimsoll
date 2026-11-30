@@ -464,8 +464,11 @@ function paintLive() {
   $("#gIndex").textContent = $("#cIndex").textContent = fmt(L.sharePrice, 4);
   $("#gMax").textContent = fmt(Math.max(...L.market.slice(0, -1)) / 100, 1) + "%";
   $("#gBlock").textContent = L.block.toLocaleString("en-US");
-  $("#chipBrake").className = "chip" + (L.brake ? " warn" : "");
-  $("#chipBrake").innerHTML = `<i></i>Storm brake: ${L.brake ? "tripped" : "clear"}${L.tPaused ? " · trading paused" : ""}${L.dPaused ? " · deposits paused" : ""}`;
+  $("#chipBrake").className = "chip" + (L.brake || CFG.brakeFault || L.dPaused ? " warn" : "");
+  const depOff = L.dPaused || L.brake, depBtn = $("#depForm button");
+  depBtn.disabled = $("#depAmt").disabled = depOff;
+  depBtn.textContent = depOff ? "Deposits paused" : "Deposit";
+  $("#chipBrake").innerHTML = `<i></i>Storm brake: ${L.brake ? "tripped" : CFG.brakeFault ? "not reliable in v2" : "clear"}${L.tPaused ? " · trading paused" : ""}${L.dPaused ? " · deposits paused" : ""}`;
   $("#chipPhase").textContent = `${phaseName(L.limits)}: ${pct(L.limits.maxWeightBps)}% cap, ${pct(L.limits.maxTurnoverBps)}% turnover`;
   $("#stack").innerHTML = L.market.map((w, i) => `<span class="${PAT[i]}" style="flex-basis:${w / 100}%" title="${NAMES[i]} ${pct(w)}%"></span>`).join("");
   $("#mixRows").innerHTML = `<tr><td style="font-style:italic">Holding</td><td>Price</td><td>Weight</td><td>Target</td></tr>` + NAMES.map((n, i) => {

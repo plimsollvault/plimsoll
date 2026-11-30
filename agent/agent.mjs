@@ -34,6 +34,7 @@ const provider = new ethers.JsonRpcProvider(RPC, cfg.chainId, { staticNetwork: t
 const wallet = DRY ? null : new ethers.Wallet(process.env.AGENT_KEY.trim().startsWith("0x") ? process.env.AGENT_KEY.trim() : "0x" + process.env.AGENT_KEY.trim(), provider);
 const vault = new ethers.Contract(process.env.VAULT_ADDRESS, vaultAbi, wallet || provider);
 const claude = new Anthropic();
+const HAS_BRAKE_CHECK = vault.interface.hasFunction("checkBrake"); // v3 vaults
 fs.mkdirSync(STATE_DIR, { recursive: true });
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -80,6 +81,8 @@ const drafts = new Map();
 
 async function plan(v) {
   for (const e of drafts.keys()) if (e < v.epoch) drafts.delete(e);
+  const last = readState(v.epoch - 1);
+  v.stuck = v.brake && !!last && !last.executed; // the previous brake step could not execute
   const p = await makePlan({ v, history: recordPrices(v), draft: drafts.get(v.epoch), onDraft: (d) => drafts.set(v.epoch, d), claude, log });
   return p && { ...p, nonce: ethers.hexlify(ethers.randomBytes(32)) };
 }
@@ -110,6 +113,13 @@ async function tick() {
     if (Math.abs(spot - ref) / ref > v.limits.maxDeviationBps / BPS / 2 && !DRY) {
       await send(`sync ${SYMBOLS[i]} reference price`, () => vault.syncRefPrice(i)).catch((e) => log("sync failed", e.shortMessage || e.message));
     }
+  }
+
+  // record the share price once per watch and let the storm brake trip, whether or not a plan follows
+  if (HAS_BRAKE_CHECK && !v.brake && Number(await vault.lastNavEpoch()) < v.epoch) {
+    await send(`check the storm brake for watch ${v.epoch}`, () => vault.checkBrake())
+      .catch((e) => log("brake check failed", e.shortMessage || e.message));
+    if (!DRY && (await vault.brakeTripped())) { log("the storm brake has tripped"); return; } // plan for it on the next tick
   }
 
   // 1. publish last watch's reasoning

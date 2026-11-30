@@ -28,6 +28,7 @@ export default {
     { symbol: "META", token: "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35" },
     { symbol: "COIN", token: "0x6330D8C3178a418788dF01a47479c0ce7CCF450b" },
   ],
+  brakeFault: true, // v2 only: remove when the vault address changes to v3
   // Launch limits, shown until the vault is live and can be read directly.
   limits: { maxWeightBps: 2500, minWeightBps: 500, maxTurnoverBps: 800, maxSlippageBps: 100, maxDeviationBps: 500, brakeDrawdownBps: 2000, brakeWindow: 8 },
 };

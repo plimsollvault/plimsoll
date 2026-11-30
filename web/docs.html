@@ -42,6 +42,7 @@
 <p>Nothing here is held by a company or a person. Your share of the vault is a token in your own wallet, and you can redeem it at any time.</p></section>
 
 <section id="deposit"><h2>Depositing</h2>
+<p><b>Deposits are paused</b> until v3 replaces the current vault. See <a href="#brake">Storm brake</a>.</p>
 <ol><li>Open the <a href="/console">console</a> and connect a browser wallet such as MetaMask or Rabby. The console asks your wallet to switch to Robinhood Chain (chain ID 4663).</li>
 <li>Enter an amount of USDG and choose Deposit. The first time, your wallet asks you to approve USDG for the vault, then to confirm the deposit.</li>
 <li>You receive vPLIM vault shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
@@ -75,7 +76,7 @@
 <tr><td>Plans</td><td>One executed plan per watch, sealed at least 4 minutes earlier</td></tr>
 <tr><td>Slippage</td><td>At most 1% beyond the pool fee, per trade</td></tr>
 <tr><td>Price check</td><td>No trading if a pool price is more than 5% away from its reference price</td></tr>
-<tr><td>Storm brake</td><td>A 20% share-price fall within 8 watches</td></tr>
+<tr><td>Storm brake</td><td>A 20% share-price fall within 8 watches. <a href="#brake">Not reliable in v2</a></td></tr>
 <tr><td>Deposit cap</td><td>10,000 USDG in total</td></tr>
 </tbody></table></div></section>
 
@@ -84,7 +85,10 @@
 <p>Moving the reference price far therefore takes many watches of sustained pool prices, which makes a quick manipulation of a thin pool useless against the vault.</p></section>
 
 <section id="brake"><h2>Storm brake</h2>
-<p>If the share price falls 20% below its peak over the last eight executed watches, the brake trips. From then on the only plan the vault accepts is 100% cash, and new deposits stop. Only a holder vote can reset it.</p></section>
+<p><b>The storm brake does not work reliably in the live vault (v2).</b> It was meant to trip when the share price falls 20% below its peak over the last eight executed watches, stop deposits and move the vault to cash. We found two faults in it:</p>
+<ul><li>When a plan that is not all cash meets such a fall, the vault reverts the whole transaction. That also undoes the record that the brake tripped, so deposits are not stopped.</li>
+<li>Once a fall is that large, only an all-cash plan is accepted, but the 8% turnover limit still applies. A vault with more than 8% in stocks cannot move to cash.</li></ul>
+<p>The guardian has paused deposits to v2. Redemptions are not affected and stay open. A corrected vault, v3, is being tested and is not live yet. It will have a new address.</p></section>
 
 <section id="governance"><h2>Holder votes</h2>
 <p>vPLIM shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>
