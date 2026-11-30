@@ -6,17 +6,17 @@ A shared vault of tokenized US stocks on Robinhood Chain. Holders deposit USDG a
 - Docs: [plimsollvault.com/docs](https://plimsollvault.com/docs)
 - X: [@plimsollvault](https://x.com/plimsollvault)
 
-> Deposits to the live vault (v2) are paused. Its storm brake does not work reliably; see [the docs](https://plimsollvault.com/docs#brake). Redemptions stay open, and a corrected v3 is being tested.
+> Deposits are capped at 10,000 USDG. The deposit form on the website is closed for now while v3 is being checked.
 
 ## Deployed contracts (Robinhood Chain, chain ID 4663)
 
 | Contract | Address |
 |---|---|
-| Vault (vPLIM shares) | [`0xAe3232884551C533de9a173382De361e5c3D3C2c`](https://robinhoodchain.blockscout.com/address/0xAe3232884551C533de9a173382De361e5c3D3C2c) |
-| Governor | [`0x6FC42F317957ff4128F1AD1cC2F1626259395630`](https://robinhoodchain.blockscout.com/address/0x6FC42F317957ff4128F1AD1cC2F1626259395630) |
-| Timelock (72h) | [`0x58E3595bC143BAf5c95bA78536f8e183538Db5bF`](https://robinhoodchain.blockscout.com/address/0x58E3595bC143BAf5c95bA78536f8e183538Db5bF) |
+| Vault (vPLIM shares) | [`0x4183D9E7aC102e78eC0f78159e9e4A78c020d9D6`](https://robinhoodchain.blockscout.com/address/0x4183D9E7aC102e78eC0f78159e9e4A78c020d9D6) |
+| Governor | [`0x35316f8119239557c95b546E3180c31e78E5F83D`](https://robinhoodchain.blockscout.com/address/0x35316f8119239557c95b546E3180c31e78E5F83D) |
+| Timelock (72h) | [`0x33FE6FeEA58482A8481B70f171Fc2236b71dde36`](https://robinhoodchain.blockscout.com/address/0x33FE6FeEA58482A8481B70f171Fc2236b71dde36) |
 
-These are v2, built from commit `41d9cd0`; their exact compiler inputs are in [`verification/`](verification). `contracts/PlimsollVault.sol` on `main` is v3, which fixes the storm brake and is not deployed yet.
+These are v3. The vault was built from commit `9cdaf60`; the exact compiler inputs are in [`verification/`](verification). The retired v2 is in `deployments/robinhood-v2.json`; its storm brake did not work reliably and its deposits are paused.
 
 Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Each was read back from the chain before use, because Robinhood Chain has many look-alike tokens.
 
@@ -36,7 +36,7 @@ Token and pool addresses are in [`config/robinhood.js`](config/robinhood.js). Ea
 | Turnover | 8% of vault value per watch |
 | Slippage | 1% beyond the pool fee |
 | Price check | no trading if a pool is more than 5% from its reference price |
-| Storm brake | 20% share-price drop over 8 watches (not reliable in v2) |
+| Storm brake | 20% share-price drop over 8 watches: sell only, up to 25% per watch, deposits stop |
 | Deposit cap | 10,000 USDG |
 
 Limits, the cap, the agent, the guardian and pauses change only through a holder vote and the timelock. See [GOVERNANCE.md](GOVERNANCE.md).

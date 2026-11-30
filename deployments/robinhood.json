@@ -1,12 +1,12 @@
 {
   "chainId": 4663,
   "network": "robinhood",
-  "vault": "0xAe3232884551C533de9a173382De361e5c3D3C2c",
-  "governor": "0x6FC42F317957ff4128F1AD1cC2F1626259395630",
-  "timelock": "0x58E3595bC143BAf5c95bA78536f8e183538Db5bF",
+  "vault": "0x4183D9E7aC102e78eC0f78159e9e4A78c020d9D6",
+  "governor": "0x35316f8119239557c95b546E3180c31e78E5F83D",
+  "timelock": "0x33FE6FeEA58482A8481B70f171Fc2236b71dde36",
   "agent": "0x28fa1b856f03000cc7d68923f24b116b0bdf4f9f",
   "guardian": "0x9b59bc09da5b6a37557ecd248ac9d4d3f10cf583",
   "depositCapUsdg": 10000,
-  "deployBlock": 125559208,
-  "deployedAt": "2026-11-29T06:31:04.916Z"
+  "deployBlock": 126602436,
+  "deployedAt": "2026-11-30T14:54:35.851Z"
 }

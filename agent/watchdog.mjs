@@ -78,7 +78,7 @@ async function checks() {
     if (gas < GAS_WARN) problems.gas = `Agent gas is low: ${gas.toFixed(5)} ETH left on ${dep.agent}. Top it up on Robinhood Chain.`;
     const [brake, dPaused, tPaused, nav, supply] = await Promise.all([vault.brakeTripped(), vault.depositsPaused(), vault.tradingPaused(), vault.navSpot(), vault.totalSupply()]);
     facts.nav = Number(nav) / 1e6; facts.shares = Number(ethers.formatUnits(supply, 18));
-    if (brake) problems.brake = "The storm brake has tripped. The vault is cash-only and deposits are stopped until a holder vote resets it.";
+    if (brake) problems.brake = "The storm brake has tripped. The vault only sells toward cash and deposits are stopped until a holder vote resets it.";
     if (dPaused || tPaused) problems.paused = `The vault is paused (${[dPaused && "deposits", tPaused && "trading"].filter(Boolean).join(" and ")}).`;
     // totalOwed exists from vault v2 on; older vaults simply skip this check
     const owed = [];

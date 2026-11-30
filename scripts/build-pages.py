@@ -98,7 +98,7 @@ docs_body = f'''
 <p>Nothing here is held by a company or a person. Your share of the vault is a token in your own wallet, and you can redeem it at any time.</p></section>
 
 <section id="deposit"><h2>Depositing</h2>
-<p><b>Deposits are paused</b> until v3 replaces the current vault. See <a href="#brake">Storm brake</a>.</p>
+<p><b>Deposits are not open on this site yet.</b> The vault was replaced with v3 on 30 November 2026 and the deposit form stays closed while it is being checked.</p>
 <ol><li>Open the <a href="/console">console</a> and connect a browser wallet such as MetaMask or Rabby. The console asks your wallet to switch to Robinhood Chain (chain ID 4663).</li>
 <li>Enter an amount of USDG and choose Deposit. The first time, your wallet asks you to approve USDG for the vault, then to confirm the deposit.</li>
 <li>You receive vPLIM vault shares in proportion to the vault's value. If the vault is worth 1.06 USDG per share, 1,000 USDG buys about 943.4 shares.</li></ol>
@@ -121,7 +121,7 @@ docs_body = f'''
 <ul><li><b>It agrees.</b> The plan is sealed. The published reason names the reviewing model and its note.</li>
 <li><b>It objects, or any check fails.</b> The vault holds its current mix for that watch. The objection and the rejected plan's reason are published at the reveal.</li>
 <li><b>It gives no usable answer.</b> The vault holds. If the service cannot be reached, the agent retries during the first 20 minutes and seals nothing until it gets an answer.</li></ul>
-<p>The review runs in the agent, not in the contract. It is skipped when a plan changes nothing, and while the storm brake is on, because cash is then the only allowed plan. Holding can still trim a position that drifted outside the weight limits. Both models come from Anthropic and can be wrong together, so the mandate below applies to every plan either way.</p></section>
+<p>The review runs in the agent, not in the contract. It is skipped when a plan changes nothing, and while the storm brake is on, because the vault can then only sell. Holding can still trim a position that drifted outside the weight limits. Both models come from Anthropic and can be wrong together, so the mandate below applies to every plan either way.</p></section>
 
 <section id="mandate"><h2>The mandate</h2>
 <p>These limits are enforced by the vault contract, not by the agent. They are the launch values; a holder vote can change them.</p>
@@ -132,7 +132,7 @@ docs_body = f'''
 <tr><td>Plans</td><td>One executed plan per watch, sealed at least 4 minutes earlier</td></tr>
 <tr><td>Slippage</td><td>At most 1% beyond the pool fee, per trade</td></tr>
 <tr><td>Price check</td><td>No trading if a pool price is more than 5% away from its reference price</td></tr>
-<tr><td>Storm brake</td><td>A 20% share-price fall within 8 watches. <a href="#brake">Not reliable in v2</a></td></tr>
+<tr><td>Storm brake</td><td>A 20% share-price fall within 8 watches; then sell only, up to 25% per watch</td></tr>
 <tr><td>Deposit cap</td><td>10,000 USDG in total</td></tr>
 </tbody></table></div></section>
 
@@ -141,10 +141,13 @@ docs_body = f'''
 <p>Moving the reference price far therefore takes many watches of sustained pool prices, which makes a quick manipulation of a thin pool useless against the vault.</p></section>
 
 <section id="brake"><h2>Storm brake</h2>
-<p><b>The storm brake does not work reliably in the live vault (v2).</b> It was meant to trip when the share price falls 20% below its peak over the last eight executed watches, stop deposits and move the vault to cash. We found two faults in it:</p>
-<ul><li>When a plan that is not all cash meets such a fall, the vault reverts the whole transaction. That also undoes the record that the brake tripped, so deposits are not stopped.</li>
-<li>Once a fall is that large, only an all-cash plan is accepted, but the 8% turnover limit still applies. A vault with more than 8% in stocks cannot move to cash.</li></ul>
-<p>The guardian has paused deposits to v2. Redemptions are not affected and stay open. A corrected vault, v3, is being tested and is not live yet. It will have a new address.</p></section>
+<p>The brake compares the share price with its peak over the last eight recorded watches. If it has fallen 20%, the brake trips, new deposits stop, and from then on the vault only sells. Redemptions stay open.</p>
+<ul><li><b>Anyone can check it.</b> <span class="mono">checkBrake()</span> records the share price, at most once per watch, and trips the brake if needed. The agent calls it every watch. A trade that notices the fall trips it too.</li>
+<li><b>It sells in steps.</b> The agent sells up to 25% of the vault per watch until it is in cash. The weight limits do not apply to those sales. A stock whose price is more than 5% from its reference is left alone so the others can be sold.</li>
+<li><b>A momentary push of a pool does not trip it.</b> Current holdings are valued at the higher of pool and reference price, and <span class="mono">checkBrake()</span> records them at the lower.</li>
+<li><b>Only a holder vote can reset it.</b></li></ul>
+<p>The brake does not cap losses at 20%. References follow the market by at most 5% per watch, so a sudden fall can take a couple of hours to register. Sales need the agent to be running, and a paused token or a thin pool can delay them.</p>
+<p>In the previous vault (v2) the brake did not work reliably. A trip was undone when the plan that met it reverted, and the all-cash rule conflicted with the 8% turnover limit. Deposits to v2 are paused and it has been replaced by this vault.</p></section>
 
 <section id="governance"><h2>Holder votes</h2>
 <p>vPLIM shares are also votes. To use them, turn on voting power once in the console; this delegates your votes to yourself and costs a small amount of gas.</p>

@@ -38,7 +38,7 @@ const check = (name, ok, detail = "") => { results.push([name, ok, detail]); con
 // ---------------------------------------------------------------- serve web/ pointed at the fork
 const site = fs.mkdtempSync(path.join(os.tmpdir(), "plimsoll-e2e-"));
 fs.cpSync(path.join(root, "web"), site, { recursive: true });
-let conf = fs.readFileSync(path.join(site, "config.js"), "utf8")
+let conf = fs.readFileSync(path.join(site, "config.js"), "utf8").replace("depositsHeld: true", "depositsHeld: false")
   .replace(/vault: [^,]+,/, `vault: "${dep.vault}",`).replace(/governor: [^,]+,/, `governor: "${dep.governor}",`)
   .replace(/deployBlock: [^,]+,/, `deployBlock: ${dep.deployBlock - 5},`).replace(/rpcs: \[[\s\S]*?\],/, `rpcs: ["${NODE}"],`);
 fs.writeFileSync(path.join(site, "config.js"), conf);

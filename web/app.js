@@ -464,11 +464,11 @@ function paintLive() {
   $("#gIndex").textContent = $("#cIndex").textContent = fmt(L.sharePrice, 4);
   $("#gMax").textContent = fmt(Math.max(...L.market.slice(0, -1)) / 100, 1) + "%";
   $("#gBlock").textContent = L.block.toLocaleString("en-US");
-  $("#chipBrake").className = "chip" + (L.brake || CFG.brakeFault || L.dPaused ? " warn" : "");
-  const depOff = L.dPaused || L.brake, depBtn = $("#depForm button");
+  $("#chipBrake").className = "chip" + (L.brake || L.dPaused ? " warn" : "");
+  const depOff = L.dPaused || L.brake || CFG.depositsHeld, depBtn = $("#depForm button");
   depBtn.disabled = $("#depAmt").disabled = depOff;
-  depBtn.textContent = depOff ? "Deposits paused" : "Deposit";
-  $("#chipBrake").innerHTML = `<i></i>Storm brake: ${L.brake ? "tripped" : CFG.brakeFault ? "not reliable in v2" : "clear"}${L.tPaused ? " · trading paused" : ""}${L.dPaused ? " · deposits paused" : ""}`;
+  depBtn.textContent = L.dPaused || L.brake ? "Deposits paused" : CFG.depositsHeld ? "Not open yet" : "Deposit";
+  $("#chipBrake").innerHTML = `<i></i>Storm brake: ${L.brake ? "tripped" : "clear"}${L.tPaused ? " · trading paused" : ""}${L.dPaused ? " · deposits paused" : ""}`;
   $("#chipPhase").textContent = `${phaseName(L.limits)}: ${pct(L.limits.maxWeightBps)}% cap, ${pct(L.limits.maxTurnoverBps)}% turnover`;
   $("#stack").innerHTML = L.market.map((w, i) => `<span class="${PAT[i]}" style="flex-basis:${w / 100}%" title="${NAMES[i]} ${pct(w)}%"></span>`).join("");
   $("#mixRows").innerHTML = `<tr><td style="font-style:italic">Holding</td><td>Price</td><td>Weight</td><td>Target</td></tr>` + NAMES.map((n, i) => {
@@ -601,6 +601,7 @@ async function sendTx(label, fn) {
 
 $("#depForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (CFG.depositsHeld) return status("Deposits are not open on this site yet.", "bad");
   if (!signer) return connect();
   if (!deployed) return status("The vault is not deployed yet.", "bad");
   let amt; try { amt = ethers.parseUnits($("#depAmt").value.trim() || "0", 6); } catch { return status("Enter an amount like 100 or 100.50.", "bad"); }

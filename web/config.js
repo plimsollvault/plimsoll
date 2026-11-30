@@ -15,9 +15,9 @@ export default {
   usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
   // PLIM: the separate launch token shown on the site. It is not the vault share.
   token: { symbol: "PLIM", address: "0xD4510d57a0D5DC155BF32541C6dB12889d7DAD8d" },
-  vault: "0xAe3232884551C533de9a173382De361e5c3D3C2c",
-  governor: "0x6FC42F317957ff4128F1AD1cC2F1626259395630",
-  deployBlock: 125559208,
+  vault: "0x4183D9E7aC102e78eC0f78159e9e4A78c020d9D6",
+  governor: "0x35316f8119239557c95b546E3180c31e78E5F83D",
+  deployBlock: 126602436,
   assets: [
     { symbol: "AAPL", token: "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9" },
     { symbol: "NVDA", token: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC" },
@@ -28,7 +28,7 @@ export default {
     { symbol: "META", token: "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35" },
     { symbol: "COIN", token: "0x6330D8C3178a418788dF01a47479c0ce7CCF450b" },
   ],
-  brakeFault: true, // v2 only: remove when the vault address changes to v3
+  depositsHeld: true, // keeps the deposit form closed on this site; the contract itself is open
   // Launch limits, shown until the vault is live and can be read directly.
   limits: { maxWeightBps: 2500, minWeightBps: 500, maxTurnoverBps: 800, maxSlippageBps: 100, maxDeviationBps: 500, brakeDrawdownBps: 2000, brakeWindow: 8 },
 };
